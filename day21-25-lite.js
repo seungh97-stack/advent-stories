@@ -5,7 +5,7 @@ function buildGames(){
   const el=(tag,parent,t='',cls='')=>{const e=document.createElement(tag);e.textContent=t;e.className=cls;parent.append(e);return e};
   const btn=(parent,t,fn)=>{const b=el('button',parent,t);b.type='button';b.onclick=()=>{if(!locked)fn(b)};return b};
   const shuffle=x=>{x=[...x];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
-  const names={quiz:'퀴즈',route:'길 찾기',picture:'그림 퍼즐',echo:'신호 기억',sort:'분류',pattern:'리듬 퍼즐',match:'짝 맞추기',order:'순서',card:'초대장',word:'글자 퍼즐'};
+  const names={quiz:'퀴즈',route:'길 찾기',picture:'그림 퍼즐',echo:'신호 기억',sort:'분류',find:'나팔 찾기',pattern:'리듬 퍼즐',match:'짝 맞추기',order:'순서',card:'초대장',word:'글자 퍼즐'};
   const steps=el('div',root,'','steps');
   MISSIONS.forEach((m,i)=>el('span',steps,(i+1)+' · '+names[m.type]));
   const say=t=>f.textContent=t;
@@ -44,6 +44,13 @@ function buildGames(){
       let round=0,k=0,ready=false;const score=el('p',area,'','mission-note'),signal=el('div',area,'','signal-strip'),control=btn(area,'기억했어요!',()=>{ready=true;control.hidden=true;signal.textContent='?';keys.forEach(b=>b.disabled=false);say('신호를 순서대로 눌러요.')});
       const keys=choices(m.symbols,i=>{if(!ready)return;if(i!==m.rounds[round][k]){say('다시 보고 기억해요!');load();return}k++;signal.textContent=m.rounds[round].slice(0,k).map(x=>m.symbols[x]).join(' ');if(k===m.rounds[round].length){if(++round===m.rounds.length)done('천사의 신호를 모두 기억했어요!');else{say('좋아요! 다음 신호예요.');load()}}else say(k+' / '+m.rounds[round].length)},'mission-icons');
       function load(){k=0;ready=false;score.textContent='신호 '+(round+1)+' / '+m.rounds.length;signal.textContent=m.rounds[round].map(i=>m.symbols[i]).join(' ');control.hidden=false;keys.forEach(b=>b.disabled=true)}load();
+    }else if(m.type==='find'){
+      let count=0;const total=m.items.filter(x=>x===m.target).length;
+      const score=el('p',area,'','find-count');score.setAttribute('aria-live','polite');
+      const board=el('div',area,'','find-grid');
+      const labels={'🎺':'나팔','🔔':'종','🥁':'북','🎸':'기타','🎹':'건반','🪇':'마라카스','🎻':'바이올린'};
+      const draw=()=>{score.textContent='🎺 '+count+' / '+total};draw();
+      shuffle(m.items).forEach(x=>{const b=btn(board,x,z=>{if(x!==m.target){say('나팔을 찾아 보세요!');return}z.textContent='⭐';z.className='found';z.disabled=true;z.setAttribute('aria-label','찾은 나팔');count++;draw();if(count===total)done(m.success);else say('잘했어요!');});b.setAttribute('aria-label',labels[x]||x);});
     }else if(m.type==='sort'){
       let k=0;const cards=shuffle(m.cards),score=el('p',area,'','mission-note'),card=el('div',area,'','signal-strip text-card');
       choices(m.labels,i=>{if(i!==cards[k][1])return say('다시 골라 보세요!');if(++k===cards.length)done('모든 카드를 바르게 분류했어요!');else{draw();say('좋아요! 다음 카드예요.')}},'mission-options sort-options');
