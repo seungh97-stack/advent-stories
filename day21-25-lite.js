@@ -5,7 +5,7 @@ function buildGames(){
   const el=(tag,parent,t='',cls='')=>{const e=document.createElement(tag);e.textContent=t;e.className=cls;parent.append(e);return e};
   const btn=(parent,t,fn)=>{const b=el('button',parent,t);b.type='button';b.onclick=()=>{if(!locked)fn(b)};return b};
   const shuffle=x=>{x=[...x];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
-  const names={quiz:'퀴즈',route:'길 찾기',picture:'그림 퍼즐',echo:'신호 기억',sort:'분류',find:'나팔 찾기',pattern:'리듬 퍼즐',match:'짝 맞추기',order:'순서',card:'초대장',word:'글자 퍼즐'};
+  const names={quiz:'퀴즈',route:'길 찾기',picture:'그림 퍼즐',echo:'신호 기억',sort:'분류',find:'나팔 찾기',pattern:'리듬 퍼즐',match:'짝 맞추기',order:'순서',clock:'시계 여행',card:'초대장',word:'글자 퍼즐'};
   const steps=el('div',root,'','steps');
   MISSIONS.forEach((m,i)=>el('span',steps,(i+1)+' · '+names[m.type]));
   const say=t=>f.textContent=t;
@@ -66,6 +66,34 @@ function buildGames(){
       m.pairs.forEach((x,i)=>a[i]=btn(left,x[0],z=>{sel=i;a.forEach(y=>y.classList.remove('chosen'));z.classList.add('chosen')}));
       shuffle(m.pairs.map((_,i)=>i)).forEach(i=>b[i]=btn(right,m.pairs[i][1],z=>{if(sel!==i)return say('왼쪽 카드와 맞는 뜻을 찾아요.');found.add(i);a[i].disabled=z.disabled=true;a[i].className=z.className='done';a[i].style.setProperty('--pair',colors[i]);z.style.setProperty('--pair',colors[i]);sel=-1;draw();if(found.size===m.pairs.length)done('모두 연결했어요!');else say('짝을 찾았어요!')}));
       if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(()=>{if(!board.isConnected){ro.disconnect();return}draw()});ro.observe(board)}
+    }else if(m.type==='clock'){
+      let angle=0,raw=0,last=null,dragging=false,highest=-1;
+      const date=el('p',area,'','clock-date'),dial=el('div',area,'','mass-clock');
+      dial.setAttribute('role','img');dial.setAttribute('aria-label','24시간 하루 시계');
+      const polar=(z,a,r)=>{const rad=a*Math.PI/180;z.style.left=(50+r*Math.sin(rad))+'%';z.style.top=(50-r*Math.cos(rad))+'%';};
+      for(let i=0;i<24;i++){const tick=el('span',dial,'','clock-tick');polar(tick,i*15,46);tick.style.transform='translate(-50%,-50%) rotate('+(i*15)+'deg)'}
+      [[0,'12시'],[90,'18시'],[180,'0시'],[270,'6시']].forEach(([a,t])=>{const z=el('span',dial,t,'clock-label');polar(z,a,37)});
+      const markers=m.checkpoints.map((cp,i)=>{const z=el('span',dial,String(i+1),'clock-marker');polar(z,cp.hour*15,30);return z});
+      const hand=el('div',dial,'','clock-hand');el('div',dial,'','clock-center');
+      const scene=el('div',area,'','clock-scene');scene.setAttribute('aria-live','polite');
+      const icon=el('span',scene,'⏳','scene-icon'),message=el('span',scene,'성탄을 기다려요!');
+      const stages=el('div',area,'','clock-stages'),badges=m.checkpoints.map((cp,i)=>el('div',stages,(i+1)+' · '+cp.name,'clock-stage'));
+      const controls=el('div',area,'','clock-controls');btn(controls,'시계 조금씩 돌리기',()=>{raw=Math.min(360,angle+45);advance(raw)});
+      el('p',area,'시계는 하루의 흐름을 보여주는 예시예요. 미사 시간은 성당마다 달라요.','clock-note');
+      function advance(a){
+        if(locked)return;angle=Math.max(angle,Math.min(360,a));if(angle>=358)angle=360;
+        hand.style.transform='rotate('+angle+'deg)';
+        const elapsed=Math.min(24,Math.floor(angle/15)),h=(12+elapsed)%24,dayLabel=elapsed<12?'24일':'25일';
+        date.textContent=dayLabel+' '+(h<12?'오전 ':'오후 ')+(h%12||12)+'시';
+        let reached=-1;m.checkpoints.forEach((cp,i)=>{if(angle>=cp.hour*15){reached=i;markers[i].className='clock-marker hit';markers[i].textContent='✓';badges[i].className='clock-stage hit';badges[i].textContent='✓ '+cp.name;}});
+        if(reached>highest){highest=reached;const cp=m.checkpoints[reached];icon.textContent=cp.icon;message.textContent=cp.name+' · '+cp.message;}
+        if(angle===360){done(m.success);}
+      }
+      function bearing(e){const r=dial.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;if(Math.hypot(x,y)<10)return null;return (Math.atan2(x,-y)*180/Math.PI+360)%360}
+      dial.addEventListener('pointerdown',e=>{if(locked||e.isPrimary===false)return;const a=bearing(e);if(a===null)return;dragging=true;last=a;raw=angle;if(dial.setPointerCapture)try{dial.setPointerCapture(e.pointerId)}catch{}});
+      dial.addEventListener('pointermove',e=>{if(!dragging||locked||e.isPrimary===false)return;const a=bearing(e);if(a===null)return;const delta=(a-last+540)%360-180;last=a;raw=Math.max(0,Math.min(360,raw+delta));advance(raw)});
+      const stop=()=>{dragging=false;last=null;raw=angle};dial.addEventListener('pointerup',stop);dial.addEventListener('pointercancel',stop);dial.addEventListener('lostpointercapture',stop);
+      advance(0);
     }else if(m.type==='order'&&m.guided){
       let k=0;const strip=el('div',area,'','guided-timeline');
       const slots=m.items.map((x,i)=>{const z=el('div',strip,'','guided-time');el('span',z,m.icons[i],'sky');el('span',z,m.times[i],'time-label');return z});
