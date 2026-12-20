@@ -66,6 +66,13 @@ function buildGames(){
       m.pairs.forEach((x,i)=>a[i]=btn(left,x[0],z=>{sel=i;a.forEach(y=>y.classList.remove('chosen'));z.classList.add('chosen')}));
       shuffle(m.pairs.map((_,i)=>i)).forEach(i=>b[i]=btn(right,m.pairs[i][1],z=>{if(sel!==i)return say('왼쪽 카드와 맞는 뜻을 찾아요.');found.add(i);a[i].disabled=z.disabled=true;a[i].className=z.className='done';a[i].style.setProperty('--pair',colors[i]);z.style.setProperty('--pair',colors[i]);sel=-1;draw();if(found.size===m.pairs.length)done('모두 연결했어요!');else say('짝을 찾았어요!')}));
       if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(()=>{if(!board.isConnected){ro.disconnect();return}draw()});ro.observe(board)}
+    }else if(m.type==='order'&&m.guided){
+      let k=0;const strip=el('div',area,'','guided-timeline');
+      const slots=m.items.map((x,i)=>{const z=el('div',strip,'','guided-time');el('span',z,m.icons[i],'sky');el('span',z,m.times[i],'time-label');return z});
+      if(m.clockExample)el('p',area,'시각은 예시예요. 성당마다 미사 시간이 달라요.','mission-note');
+      const wrap=el('div',area,'','mission-options guided-choices');
+      const draw=()=>slots.forEach((z,i)=>{z.className='guided-time'+(i<k?' filled':i===k?' current':'');z.setAttribute('aria-current',i===k?'step':'false')});draw();
+      shuffle(m.items.map((_,i)=>i)).forEach(i=>{const z=btn(wrap,'',b=>{if(i!==k)return say('노란 칸과 같은 시계를 찾아요!');b.disabled=true;b.className='picked';slots[k].querySelector('.time-label').textContent=m.times[k]+' ✓';k++;draw();if(k===m.items.length)done('전야 미사부터 낮 미사까지 완성했어요!');else say('잘했어요! 다음 시계를 찾아요.');});el('span',z,m.icons[i],'sky');el('span',z,m.items[i].slice(m.icons[i].length).trim(),'time-label');z.setAttribute('aria-label',m.items[i]);});
     }else if(m.type==='order'){
       let k=0;const strip=el('div',area,'','timeline-strip');const slots=m.items.map((_,i)=>el('div',strip,(i+1)+' · ?','timeline-slot'));
       const wrap=el('div',area,'','mission-options');shuffle(m.items).forEach(x=>btn(wrap,x,z=>{if(x!==m.items[k])return say('앞에 오는 미사부터 생각해요.');slots[k].textContent=x;slots[k].classList.add('filled');z.disabled=true;if(++k===m.items.length)done('전야, 밤, 새벽, 낮 미사 순서로 완성했어요!');else say('다음 시간의 미사는 무엇일까요?')}));
