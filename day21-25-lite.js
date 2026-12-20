@@ -21,7 +21,8 @@ function buildGames(){
     const area=el('div',p,'','mission-area');f=el('p',p,'','feedback');f.setAttribute('aria-live','polite');
     const choices=(items,fn,cls='mission-options')=>{const wrap=el('div',area,'',cls);return items.map((x,i)=>btn(wrap,x,b=>fn(i,b)))};
     if(m.type==='quiz'){
-      const im=document.createElement('img');im.src=String(day).padStart(2,'0')+'.webp';im.alt=window.DAY_STORY.title;im.className='mission-symbol';area.append(im);
+      const im=document.createElement('img');im.src=m.image||String(day).padStart(2,'0')+'.webp';im.alt=m.imageAlt||window.DAY_STORY.title;im.className=m.credit?'mission-symbol mission-photo':'mission-symbol';if(m.credit)im.referrerPolicy='no-referrer';area.append(im);
+      if(m.credit){const cap=el('div',area,'','mission-photo-credit');const source=el('a',cap,'사진: 국립국어원');source.href=m.sourceUrl;source.target='_blank';source.rel='noopener noreferrer';cap.append(' · ');const license=el('a',cap,'CC BY-SA 2.0 KR');license.href=m.licenseUrl;license.target='_blank';license.rel='noopener noreferrer';im.addEventListener('error',()=>{im.hidden=true;source.textContent='구유 사진 보기 (국립국어원)';},{once:true});}
       const cards=choices(m.choices,i=>i===m.answer?done(m.success):say('다시 골라 보세요!'),'mission-options picture-choices');
       cards.forEach((b,i)=>{b.textContent='';const icon=el('span',b,m.icons?.[i]||'','choice-icon');icon.setAttribute('aria-hidden','true');el('span',b,m.choices[i],'choice-label');b.setAttribute('aria-label',m.choices[i])});
     }else if(m.type==='route'){
