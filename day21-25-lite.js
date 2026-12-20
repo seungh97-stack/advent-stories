@@ -22,7 +22,8 @@ function buildGames(){
     const choices=(items,fn,cls='mission-options')=>{const wrap=el('div',area,'',cls);return items.map((x,i)=>btn(wrap,x,b=>fn(i,b)))};
     if(m.type==='quiz'){
       const im=document.createElement('img');im.src=String(day).padStart(2,'0')+'.webp';im.alt=window.DAY_STORY.title;im.className='mission-symbol';area.append(im);
-      choices(m.choices,i=>i===m.answer?done(m.success):say('이야기를 떠올려 다시 골라 보세요.'));
+      const cards=choices(m.choices,i=>i===m.answer?done(m.success):say('다시 골라 보세요!'),'mission-options picture-choices');
+      cards.forEach((b,i)=>{b.textContent='';const icon=el('span',b,m.icons?.[i]||'','choice-icon');icon.setAttribute('aria-hidden','true');el('span',b,m.choices[i],'choice-label');b.setAttribute('aria-label',m.choices[i])});
     }else if(m.type==='route'){
       const walls=new Set([1,5,11,13]),target=15,board=el('div',area,'','route-board'),trail=[0];let pos=0;
       const tiles=Array.from({length:16},(_,i)=>btn(board,'',()=>{
@@ -45,7 +46,7 @@ function buildGames(){
       function load(){k=0;ready=false;score.textContent='신호 '+(round+1)+' / '+m.rounds.length;signal.textContent=m.rounds[round].map(i=>m.symbols[i]).join(' ');control.hidden=false;keys.forEach(b=>b.disabled=true)}load();
     }else if(m.type==='sort'){
       let k=0;const cards=shuffle(m.cards),score=el('p',area,'','mission-note'),card=el('div',area,'','signal-strip text-card');
-      choices(m.labels,i=>{if(i!==cards[k][1])return say('성경과 그림 속 표현을 구분해 봐요.');if(++k===cards.length)done('모든 카드를 바르게 분류했어요!');else{draw();say('좋아요! 다음 카드예요.')}});
+      choices(m.labels,i=>{if(i!==cards[k][1])return say('다시 골라 보세요!');if(++k===cards.length)done('모든 카드를 바르게 분류했어요!');else{draw();say('좋아요! 다음 카드예요.')}},'mission-options sort-options');
       function draw(){score.textContent='카드 '+(k+1)+' / '+cards.length;card.textContent=cards[k][0]}draw();
     }else if(m.type==='pattern'){
       let k=0;const score=el('p',area,'','mission-note'),line=el('div',area,'','signal-strip');
